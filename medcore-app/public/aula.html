@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MedCore — Aula Virtual · Anatomía Humana I</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            ivory: '#F8F7F4',
+            obsidian: '#0F1115',
+            arterial: '#B91C1C',
+            venous: '#1D4ED8',
+            clinical: '#B45309',
+            uat: {
+              navy: '#0f2942',
+              blue: '#1e4d7b',
+              teal: '#0d7a7e',
+              amber: '#d97706'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .tab-btn[aria-selected="true"] {
+      background: linear-gradient(135deg, #0d7a7e 0%, #0f5f63 100%);
+      color: #ffffff;
+      box-shadow: 0 2px 10px rgba(13, 122, 126, 0.32);
+    }
+    .unit-pill[aria-pressed="true"],
+    .bank-pill[aria-pressed="true"],
+    .mode-pill[aria-pressed="true"] {
+      background-color: #0d7a7e;
+      color: #ffffff;
+      border-color: #0d7a7e;
+    }
+    .nav-scroll-hide::-webkit-scrollbar { display: none; }
+    .nav-scroll-hide { -ms-overflow-style: none; scrollbar-width: none; }
+    .study-prose p { margin-bottom: 0.75rem; line-height: 1.7; }
+    .study-prose ul { list-style-type: disc; padding-left: 1.25rem; margin-bottom: 0.75rem; }
+    .study-prose li { margin-bottom: 0.35rem; line-height: 1.6; }
+    .study-prose table { width: 100%; border-collapse: collapse; margin: 0.75rem 0; font-size: 0.8125rem; }
+    .study-prose th, .study-prose td { border: 1px solid rgba(148, 163, 184, 0.3); padding: 0.5rem 0.65rem; text-align: left; }
+    .study-prose th { background-color: rgba(13, 122, 126, 0.14); font-weight: 700; }
+    .atlas3d-expanded {
+      position: fixed !important;
+      inset: 0.75rem !important;
+      z-index: 50 !important;
+      height: calc(100vh - 1.5rem) !important;
+      border-radius: 1rem !important;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-ivory text-obsidian dark:bg-black dark:text-white transition-colors duration-200">
+
+  <!-- ===================================================================== -->
+  <!-- 1. BARRA SUPERIOR MEDCORE (SESIÓN, VIGENCIA, CLASSROOM Y ADMIN)       -->
+  <!-- ===================================================================== -->
+  <div class="bg-obsidian text-white border-b border-white/10 px-4 sm:px-6 py-2.5">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3 text-xs">
+      <div class="flex items-center gap-3">
+        <a href="./index.html" class="text-base font-black tracking-tight uppercase">
+          MEDCORE<span class="text-arterial">.</span>
+        </a>
+        <span id="academy-plan-badge" class="font-mono text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 font-semibold">
+          Verificando acceso...
+        </span>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <a id="academy-classroom-btn" href="https://classroom.google.com" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 font-semibold transition">
+          <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+          <span>Google Classroom</span>
+        </a>
+
+        <button type="button" id="btn-toggle-announcements" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 font-semibold transition">
+          <i data-lucide="bell" class="w-3.5 h-3.5 text-amber-400"></i>
+          <span>Anuncios</span>
+        </button>
+
+        <a id="academy-admin-btn" href="./admin.html" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-arterial hover:bg-red-700 font-semibold transition">
+          <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+          <span>Consola Admin</span>
+        </a>
+
+        <div class="flex items-center gap-2 pl-2 border-l border-white/15">
+          <img id="academy-user-pfp" src="" alt="PFP" class="w-6 h-6 rounded-full object-cover bg-neutral-800 border border-white/20">
+          <span id="academy-user-name" class="font-semibold hidden sm:inline">Estudiante</span>
+          <button type="button" id="btn-academy-logout" class="px-2.5 py-1 rounded-lg border border-white/20 hover:bg-white/10 font-semibold transition">
+            Salir
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 2. ENCABEZADO ACADÉMICO Y NAVEGACIÓN DE 6 MÓDULOS                     -->
+  <!-- ===================================================================== -->
+  <header class="sticky top-0 z-40 shadow-sm">
+    <div class="bg-gradient-to-r from-[#071320] via-[#0c233b] to-[#08383d] text-white border-b border-white/10">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 rounded-xl bg-teal-500/20 border border-teal-400/30 flex items-center justify-center shrink-0">
+            <i data-lucide="bone" class="w-5 h-5 text-teal-300"></i>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span class="font-mono text-[10px] uppercase tracking-widest text-teal-300 font-semibold">Plataforma Académica · Primer Semestre</span>
+            </div>
+            <h1 class="text-base sm:text-lg font-extrabold tracking-tight truncate">Anatomía Humana I — Sistema Locomotor y Esplácnico</h1>
+          </div>
+        </div>
+
+        <button id="btn-theme-toggle" type="button" class="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition" title="Alternar modo oscuro">
+          <i data-lucide="moon" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Barra de Pestañas -->
+    <nav class="bg-white/95 dark:bg-zinc-950/95 backdrop-blur border-b border-slate-200 dark:border-zinc-800">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2 flex items-center gap-1.5 overflow-x-auto nav-scroll-hide text-xs font-semibold">
+        <button type="button" class="tab-btn px-3.5 py-2 rounded-xl flex items-center gap-1.5 shrink-0 transition" data-tab="overview" aria-selected="true">
+          <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>
+          <span>Inicio y Programa</span>
+        </button>
+        <button type="button" class="tab-btn px-3.5 py-2 rounded-xl flex items-center gap-1.5 shrink-0 transition" data-tab="syllabus" aria-selected="false">
+          <i data-lucide="book-open" class="w-3.5 h-3.5"></i>
+          <span>70 Temas Interactivos</span>
+        </button>
+        <button type="button" class="tab-btn px-3.5 py-2 rounded-xl flex items-center gap-1.5 shrink-0 transition" data-tab="atlas3d" aria-selected="false">
+          <i data-lucide="box" class="w-3.5 h-3.5"></i>
+          <span>Atlas 3D por Capas</span>
+        </button>
+        <button type="button" class="tab-btn px-3.5 py-2 rounded-xl flex items-center gap-1.5 shrink-0 transition" data-tab="quiz" aria-selected="false">
+          <i data-lucide="clipboard-check" class="w-3.5 h-3.5"></i>
+          <span>Simulador de Exámenes</span>
+        </button>
+        <button type="button" class="tab-btn px-3.5 py-2 rounded-xl flex items-center gap-1.5 shrink-0 transition" data-tab="rubric" aria-selected="false">
+          <i data-lucide="calculator" class="w-3.5 h-3.5"></i>
+          <span>Evaluación y Rúbrica</span>
+        </button>
+        <button type="button" class="tab-btn px-3.5 py-2 rounded-xl flex items-center gap-1.5 shrink-0 transition" data-tab="bibliography" aria-selected="false">
+          <i data-lucide="library" class="w-3.5 h-3.5"></i>
+          <span>Bibliografía Oficial</span>
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- 3. PANEL DESPLEGABLE DE ANUNCIOS OFICIALES                            -->
+  <!-- ===================================================================== -->
+  <section id="academy-announcements-drawer" class="hidden bg-amber-50 dark:bg-zinc-900 border-b border-amber-200 dark:border-zinc-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <span class="font-mono text-xs font-bold uppercase tracking-wider text-clinical">Tablón de Anuncios Oficiales · MedCore</span>
+        <button type="button" id="btn-close-announcements" class="text-xs font-semibold text-gray-500 hover:text-obsidian">Cerrar ✕</button>
+      </div>
+      <div id="academy-announcements-list" class="grid md:grid-cols-2 gap-3 text-xs"></div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- 4. CONTENEDOR DE LAS 6 PESTAÑAS DE ESTUDIO                            -->
+  <!-- ===================================================================== -->
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-7 flex-1">
+
+    <!-- PESTAÑA 1: INICIO Y PROGRAMA -->
+    <section id="panel-overview" class="tab-panel space-y-6">
+      <div class="bg-white dark:bg-zinc-900 rounded-3xl border border-slate-200 dark:border-zinc-800 p-6 sm:p-8 shadow-sm">
+        <span class="font-mono text-xs uppercase tracking-widest text-uat-teal font-bold">Mapa Curricular</span>
+        <h2 class="text-2xl sm:text-3xl font-extrabold mt-1">Unidades Temáticas de Anatomía I</h2>
+        <p class="text-sm text-slate-600 dark:text-zinc-400 mt-2 max-w-3xl">
+          Explora las 8 unidades del semestre, consulta guías clínicas estructuradas con correlaciones anatómicas y practica con simuladores cronometrados.
+        </p>
+        <div id="overview-units-grid" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-6"></div>
+      </div>
+    </section>
+
+    <!-- PESTAÑA 2: 70 TEMAS INTERACTIVOS -->
+    <section id="panel-syllabus" class="tab-panel hidden space-y-5">
+      <div class="bg-white dark:bg-zinc-900 rounded-3xl border border-slate-200 dark:border-zinc-800 p-5 sm:p-6 shadow-sm space-y-4">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-xl font-extrabold">Temario Interactivo (70 Temas)</h2>
+            <p class="text-xs text-slate-500 dark:text-zinc-400">Filtra por unidad o busca estructuras anatómicas, inserciones, inervación e irrigación.</p>
+          </div>
+          <input id="syllabus-search" type="text" placeholder="Buscar tema (ej. Húmero, Plexo braquial, Cráneo...)" class="w-full md:w-80 px-3.5 py-2 rounded-xl border border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-xs">
+        </div>
+        <div id="syllabus-unit-filters" class="flex flex-wrap gap-1.5"></div>
+      </div>
+      <div id="syllabus-topics-list" class="grid md:grid-cols-2 gap-4"></div>
+    </section>
+
+    <!-- PESTAÑA 3: ATLAS 3D POR CAPAS -->
+    <section id="panel-atlas3d" class="tab-panel hidden space-y-4">
+      <div id="atlas3d-wrapper" class="bg-white dark:bg-zinc-900 rounded-3xl border border-slate-200 dark:border-zinc-800 overflow-hidden shadow-sm grid lg:grid-cols-4">
+        <!-- Controles de Capas y Carga .GLB -->
+        <div class="p-5 border-b lg:border-b-0 lg:border-r border-slate-200 dark:border-zinc-800 space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-base font-extrabold">Atlas 3D Interactivo</h2>
+            <button type="button" id="btn-expand-3d" class="p-1.5 rounded-lg border border-slate-200 dark:border-zinc-700 hover:bg-slate-100 dark:hover:bg-zinc-800" title="Pantalla completa">
+              <i data-lucide="maximize-2" class="w-4 h-4"></i>
+            </button>
+          </div>
+          <p class="text-xs text-slate-500 dark:text-zinc-400">Activa o desactiva sistemas anatómicos o carga tu propio modelo <code>.glb / .gltf</code>.</p>
+          <div id="atlas3d-layers" class="space-y-2 text-xs"></div>
+
+          <div class="pt-3 border-t border-slate-200 dark:border-zinc-800 space-y-2">
+            <label for="input3d-glb" class="block w-full text-center py-2 px-3 rounded-xl bg-obsidian text-white text-xs font-semibold cursor-pointer hover:bg-neutral-800 transition">
+              Cargar Modelo .GLB / .GLTF
+            </label>
+            <input id="input3d-glb" type="file" accept=".glb,.gltf" class="hidden">
+          </div>
+
+          <div id="atlas3d-structure-list" class="max-h-56 overflow-y-auto space-y-1 text-xs"></div>
+        </div>
+
+        <!-- Viewport WebGL -->
+        <div class="lg:col-span-3 relative min-h-[520px] bg-slate-950 flex flex-col">
+          <div class="p-3 bg-black/50 text-white flex items-center justify-between text-xs border-b border-white/10">
+            <span id="hud3d-model-title" class="font-bold">Modelo Anatómico Base</span>
+            <span id="hud3d-hover-label" class="font-mono text-[11px] text-teal-300">Arrastra para rotar · Rueda para zoom</span>
+          </div>
+          <div id="anatomy3d-viewport" class="w-full flex-1 min-h-[480px]"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PESTAÑA 4: SIMULADOR DE EXÁMENES -->
+    <section id="panel-quiz" class="tab-panel hidden space-y-5">
+      <div class="bg-white dark:bg-zinc-900 rounded-3xl border border-slate-200 dark:border-zinc-800 p-6 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <span class="font-mono text-xs font-bold uppercase text-uat-teal">Banco de Reactivos</span>
+            <h2 class="text-xl font-extrabold">Simulador de Exámenes Parciales y Ordinarios</h2>
+          </div>
+          <div class="flex items-center gap-2 text-xs">
+            <button type="button" id="btn-shuffle-quiz" class="px-3.5 py-2 rounded-xl border border-slate-300 dark:border-zinc-700 font-semibold hover:bg-slate-100 dark:hover:bg-zinc-800">
+              Mezclar Preguntas
+            </button>
+            <button type="button" id="btn-reset-quiz" class="px-3.5 py-2 rounded-xl bg-uat-teal text-white font-semibold hover:opacity-90">
+              Reiniciar Intento
+            </button>
+          </div>
+        </div>
+        <div id="quiz-bank-selector" class="flex flex-wrap gap-2"></div>
+      </div>
+
+      <div id="quiz-container" class="bg-white dark:bg-zinc-900 rounded-3xl border border-slate-200 dark:border-zinc-800 p-6 shadow-sm"></div>
+    </section>
+
+    <!-- PESTAÑA 5: EVALUACIÓN Y RÚBRICA -->
+    <section id="panel-rubric" class="tab-panel hidden">
+      <div class="bg-white dark:bg-zinc-900 rounded-3xl border border-slate-200 dark:border-zinc-800 p-6 sm:p-8 shadow-sm space-y-6">
+        <div>
+          <span class="font-mono text-xs font-bold uppercase text-uat-teal">Calculadora de Calificación</span>
+          <h2 class="text-xl font-extrabold mt-0.5">Rúbrica Oficial de Evaluación</h2>
+          <p class="text-xs text-slate-500 dark:text-zinc-400 mt-1">Simula tu promedio ponderado entre exámenes parciales, laboratorio de disección/osteoteca y participación.</p>
+        </div>
+        <div id="rubric-sliders-container" class="grid md:grid-cols-2 gap-5"></div>
+        <div class="p-5 rounded-2xl bg-obsidian text-white flex items-center justify-between">
+          <span class="text-sm font-semibold">Promedio Final Estimado:</span>
+          <span id="rubric-final-score" class="text-3xl font-black text-teal-400">0.0</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- PESTAÑA 6: BIBLIOGRAFÍA OFICIAL -->
+    <section id="panel-bibliography" class="tab-panel hidden">
+      <div class="bg-white dark:bg-zinc-900 rounded-3xl border border-slate-200 dark:border-zinc-800 p-6 sm:p-8 shadow-sm space-y-4">
+        <h2 class="text-xl font-extrabold">Bibliografía Básica y de Consulta</h2>
+        <ul class="space-y-3 text-sm text-slate-700 dark:text-zinc-300">
+          <li class="p-4 rounded-2xl bg-ivory dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800">
+            <strong>Latarjet, M. &amp; Ruiz Liard, A.</strong> — <em>Anatomía Humana</em> (5ª ed.). Editorial Médica Panamericana.
+          </li>
+          <li class="p-4 rounded-2xl bg-ivory dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800">
+            <strong>Moore, K. L., Dalley, A. F. &amp; Agur, A. M. R.</strong> — <em>Anatomía con Orientación Clínica</em> (8ª ed.). Wolters Kluwer.
+          </li>
+          <li class="p-4 rounded-2xl bg-ivory dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800">
+            <strong>Netter, F. H.</strong> — <em>Atlas de Anatomía Humana</em> (7ª ed.). Elsevier.
+          </li>
+          <li class="p-4 rounded-2xl bg-ivory dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800">
+            <strong>Rouvière, H. &amp; Delmas, A.</strong> — <em>Anatomía Humana: Descriptiva, Topográfica y Funcional</em> (11ª ed.). Elsevier Masson.
+          </li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal de Lectura Profunda de Tema -->
+  <div id="topic-detail-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+    <div class="bg-white dark:bg-zinc-900 w-full max-w-3xl max-h-[88vh] rounded-3xl border border-slate-200 dark:border-zinc-800 shadow-2xl flex flex-col overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-200 dark:border-zinc-800 flex items-center justify-between gap-4">
+        <div>
+          <span id="modal-topic-unit" class="font-mono text-[11px] font-bold uppercase text-uat-teal">Unidad</span>
+          <h3 id="modal-topic-title" class="text-lg font-extrabold">Título del Tema</h3>
+        </div>
+        <button type="button" id="btn-close-topic-modal" class="p-2 rounded-full hover:bg-slate-100 dark:hover:bg-zinc-800">✕</button>
+      </div>
+      <div id="modal-topic-body" class="p-6 overflow-y-auto study-prose text-sm"></div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 5. PUNTO DE ENTRADA MODULAR (GUARDIA DE ACCESO + MÓDULOS ACADÉMICOS)  -->
+  <!-- ===================================================================== -->
+  <script type="module">
+    import { enforceStudentAccess, logoutAndRedirect } from '../src/auth.guard.js';
+    import { initAcademyContent } from '../src/academy/data.js';
+    import { initQuizEngine } from '../src/academy/quiz.js';
+    import { initAnatomy3D } from '../src/academy/viewer3d.js';
+
+    let viewer3dInitialized = false;
+
+    function setupNavigation() {
+      const tabs = document.querySelectorAll('.tab-btn');
+      const panels = document.querySelectorAll('.tab-panel');
+
+      tabs.forEach(btn => {
+        btn.addEventListener('click', () => {
+          const target = btn.dataset.tab;
+          tabs.forEach(t => t.setAttribute('aria-selected', String(t === btn)));
+          panels.forEach(p => p.classList.toggle('hidden', p.id !== `panel-${target}`));
+
+          // Inicialización perezosa del motor 3D solo cuando se abre la pestaña Atlas 3D
+          if (target === 'atlas3d' && !viewer3dInitialized) {
+            viewer3dInitialized = true;
+            initAnatomy3D();
+          }
+        });
+      });
+    }
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      if (window.lucide) lucide.createIcons();
+
+      // 1. Guardia de seguridad: redirige a index.html si no hay sesión o venció el plan
+      const sessionData = await enforceStudentAccess();
+      if (!sessionData) return;
+
+      const { profile, settings, announcements } = sessionData;
+
+      // 2. Poblar barra superior MedCore
+      document.getElementById('academy-user-name').textContent = profile.name;
+      if (profile.pfp_url) {
+        document.getElementById('academy-user-pfp').src = profile.pfp_url;
+      }
+
+      if (profile.role === 'admin') {
+        document.getElementById('academy-plan-badge').textContent = `Fundador · ${profile.name}`;
+        document.getElementById('academy-admin-btn').classList.remove('hidden');
+      } else {
+        const msLeft = new Date(profile.expires_at) - new Date();
+        const daysLeft = Math.max(1, Math.ceil(msLeft / (1000 * 60 * 60 * 24)));
+        document.getElementById('academy-plan-badge').textContent = `Plan ${profile.plan} · ${daysLeft} días restantes`;
+      }
+
+      if (settings?.classroom_url) {
+        document.getElementById('academy-classroom-btn').href = settings.classroom_url;
+      }
+
+      // 3. Renderizar anuncios oficiales en el cajón desplegable
+      const annList = document.getElementById('academy-announcements-list');
+      annList.innerHTML = (announcements || []).map(a => `
+        <div class="p-3.5 rounded-2xl bg-white dark:bg-zinc-950 border border-amber-200/70 dark:border-zinc-800">
+          <p class="font-bold text-obsidian dark:text-white">${a.title}</p>
+          <p class="text-slate-600 dark:text-zinc-400 mt-1">${a.body}</p>
+        </div>
+      `).join('');
+
+      document.getElementById('btn-toggle-announcements').addEventListener('click', () => {
+        document.getElementById('academy-announcements-drawer').classList.toggle('hidden');
+      });
+      document.getElementById('btn-close-announcements').addEventListener('click', () => {
+        document.getElementById('academy-announcements-drawer').classList.add('hidden');
+      });
+
+      // 4. Modo oscuro y cierre de sesión
+      document.getElementById('btn-theme-toggle').addEventListener('click', () => {
+        document.documentElement.classList.toggle('dark');
+      });
+      document.getElementById('btn-academy-logout').addEventListener('click', logoutAndRedirect);
+
+      // 5. Inicializar pestañas, temario y simulador de exámenes
+      setupNavigation();
+      initAcademyContent();
+      initQuizEngine();
+    });
+  </script>
+</body>
+</html>

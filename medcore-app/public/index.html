@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="es" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MedCore — Academia de Anatomía Humana &amp; Estudio Clínico</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            ivory: '#F8F7F4',
+            obsidian: '#0F1115',
+            arterial: '#B91C1C',
+            venous: '#1D4ED8',
+            clinical: '#B45309',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #FFFFFF;
+      color: #0F1115;
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+    #scroll-progress {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 3px;
+      width: 0%;
+      background: linear-gradient(90deg, #B91C1C 0%, #0F1115 55%, #1D4ED8 100%);
+      z-index: 100;
+    }
+    #navbar.scrolled {
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid #E5E7EB;
+      padding-top: 0.75rem;
+      padding-bottom: 0.75rem;
+      box-shadow: 0 4px 24px -12px rgba(15, 17, 21, 0.08);
+    }
+    .editorial-grid {
+      background-image: linear-gradient(to right, rgba(15, 17, 21, 0.03) 1px, transparent 1px),
+                        linear-gradient(to bottom, rgba(15, 17, 21, 0.03) 1px, transparent 1px);
+      background-size: 48px 48px;
+    }
+    .canvas-stage { cursor: grab; touch-action: pan-y; }
+    .canvas-stage:active { cursor: grabbing; }
+  </style>
+</head>
+<body class="selection:bg-obsidian selection:text-white">
+
+  <div id="scroll-progress"></div>
+
+  <!-- ===================================================================== -->
+  <!-- 1. BARRA DE NAVEGACIÓN PRINCIPAL                                      -->
+  <!-- ===================================================================== -->
+  <header id="navbar" class="fixed top-0 inset-x-0 z-40 py-5 transition-all duration-300">
+    <div class="max-w-7xl mx-auto px-5 sm:px-10 flex items-center justify-between gap-4">
+      <a href="#inicio" class="text-xl font-black tracking-tight text-obsidian uppercase">
+        MEDCORE<span class="text-arterial">.</span>
+      </a>
+
+      <nav class="hidden md:flex items-center gap-8 text-xs font-semibold text-gray-600">
+        <a href="#metodologia" class="hover:text-obsidian transition-colors">Metodología</a>
+        <a href="#fundadores" class="hover:text-obsidian transition-colors">Instructores</a>
+        <a href="#planes" class="hover:text-obsidian transition-colors">Planes y Precios</a>
+      </nav>
+
+      <!-- Acciones para visitantes sin sesión -->
+      <div id="nav-guest-actions" class="flex items-center gap-2.5">
+        <button type="button" data-open-auth="login" class="px-4 py-2 rounded-xl text-xs font-semibold text-obsidian hover:bg-gray-100 transition-colors">
+          Iniciar Sesión
+        </button>
+        <button type="button" data-open-auth="signup" data-plan="Parcial" class="px-4 py-2.5 rounded-xl bg-obsidian hover:bg-neutral-800 text-white text-xs font-semibold transition-all shadow-sm">
+          Inscribirme
+        </button>
+      </div>
+
+      <!-- Acciones para usuarios ya autenticados -->
+      <div id="nav-user-actions" class="hidden items-center gap-2.5">
+        <a id="nav-admin-console-btn" href="./admin.html" class="hidden items-center gap-1.5 px-3.5 py-2 rounded-xl bg-arterial hover:bg-red-800 text-white text-xs font-semibold transition-all">
+          <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+          <span>Consola Admin</span>
+        </a>
+        <a href="./aula.html" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-obsidian hover:bg-neutral-800 text-white text-xs font-semibold transition-all">
+          <img id="nav-user-pfp" src="" alt="PFP" class="w-5 h-5 rounded-full object-cover bg-neutral-700">
+          <span id="nav-user-name">Entrar al Aula</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- 2. HERO EDITORIAL + VISOR 3D DE CRÁNEO                                -->
+  <!-- ===================================================================== -->
+  <section id="inicio" class="relative pt-32 pb-20 sm:pt-40 sm:pb-28 editorial-grid border-b border-gray-200 overflow-hidden">
+    <div class="max-w-7xl mx-auto px-5 sm:px-10 grid lg:grid-cols-12 gap-12 items-center">
+      <div class="lg:col-span-7 space-y-6">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-ivory border border-gray-200 text-[11px] font-mono font-semibold text-obsidian">
+          <span class="w-2 h-2 rounded-full bg-arterial animate-pulse"></span>
+          <span>ACADEMIA DE ANATOMÍA HUMANA I · CICLO 2026</span>
+        </div>
+
+        <h1 class="text-4xl sm:text-6xl font-black tracking-tight text-obsidian leading-[1.06]">
+          Domina la anatomía con <span class="text-arterial">precisión clínica</span> y modelos 3D.
+        </h1>
+
+        <p class="text-base sm:text-lg text-gray-600 max-w-2xl leading-relaxed">
+          Clases sincrónicas por Google Classroom, 70 temas interactivos estructurados, atlas tridimensional por capas y simuladores tipo examen parcial y ordinario.
+        </p>
+
+        <div class="flex flex-wrap items-center gap-3 pt-2">
+          <a href="#planes" class="px-6 py-3.5 rounded-2xl bg-obsidian hover:bg-neutral-800 text-white font-semibold text-sm transition-all shadow-sm">
+            Ver Planes de Acceso
+          </a>
+          <button type="button" data-open-auth="login" class="px-6 py-3.5 rounded-2xl bg-white hover:bg-ivory text-obsidian border border-gray-300 font-semibold text-sm transition-all">
+            Ya tengo cuenta
+          </button>
+        </div>
+
+        <div class="grid grid-cols-3 gap-4 pt-6 border-t border-gray-200 max-w-lg">
+          <div>
+            <p class="text-2xl font-black text-obsidian">70</p>
+            <p class="font-mono text-[11px] text-gray-500 uppercase">Temas Clínicos</p>
+          </div>
+          <div>
+            <p class="text-2xl font-black text-arterial">128+</p>
+            <p class="font-mono text-[11px] text-gray-500 uppercase">Reactivos Examen</p>
+          </div>
+          <div>
+            <p class="text-2xl font-black text-venous">3D</p>
+            <p class="font-mono text-[11px] text-gray-500 uppercase">Atlas por Capas</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Escenario Interactivo Three.js -->
+      <div class="lg:col-span-5">
+        <div class="bg-ivory rounded-3xl border border-gray-200 p-4 shadow-sm">
+          <div class="flex items-center justify-between px-2 pb-3 text-[11px] font-mono text-gray-500">
+            <span>OSTEOLOGÍA CRANEAL · VISTA 3D</span>
+            <span>ARRASTRA PARA ROTAR</span>
+          </div>
+          <div id="hero-skull-container" class="canvas-stage w-full h-[360px] rounded-2xl bg-white border border-gray-100 overflow-hidden"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- 3. METODOLOGÍA DE ESTUDIO                                             -->
+  <!-- ===================================================================== -->
+  <section id="metodologia" class="py-20 bg-ivory border-b border-gray-200">
+    <div class="max-w-7xl mx-auto px-5 sm:px-10">
+      <div class="max-w-2xl mb-12">
+        <p class="font-mono text-xs uppercase tracking-[0.2em] text-arterial font-semibold mb-2">Sistema de Aprendizaje</p>
+        <h2 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-obsidian">Todo lo que necesitas para acreditar tus parciales</h2>
+      </div>
+
+      <div class="grid md:grid-cols-3 gap-6">
+        <div class="bg-white p-7 rounded-3xl border border-gray-200 space-y-3">
+          <span class="font-mono text-xs font-bold px-2.5 py-1 rounded-lg bg-red-50 text-arterial">01 / EN VIVO</span>
+          <h3 class="text-lg font-bold text-obsidian">Google Classroom Sincrónico</h3>
+          <p class="text-sm text-gray-600 leading-relaxed">
+            Sesiones estructuradas por unidad, resolución de dudas en tiempo real y acceso directo a materiales de repaso.
+          </p>
+        </div>
+
+        <div class="bg-white p-7 rounded-3xl border border-gray-200 space-y-3">
+          <span class="font-mono text-xs font-bold px-2.5 py-1 rounded-lg bg-blue-50 text-venous">02 / INTERACTIVO</span>
+          <h3 class="text-lg font-bold text-obsidian">70 Temas + Atlas 3D</h3>
+          <p class="text-sm text-gray-600 leading-relaxed">
+            Guías anatómicas con relaciones topográficas, inserciones e inervación acompañadas de modelos tridimensionales manipulables.
+          </p>
+        </div>
+
+        <div class="bg-white p-7 rounded-3xl border border-gray-200 space-y-3">
+          <span class="font-mono text-xs font-bold px-2.5 py-1 rounded-lg bg-amber-50 text-clinical">03 / EVALUACIÓN</span>
+          <h3 class="text-lg font-bold text-obsidian">Simuladores Tipo Examen</h3>
+          <p class="text-sm text-gray-600 leading-relaxed">
+            Bancos aleatorizados con retroalimentación inmediata y calculadora de rúbrica para proyectar tu calificación semestral.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- 4. FUNDADORES E INSTRUCTORES (CARGA DINÁMICA DE EQUIPOS ACTIVOS)      -->
+  <!-- ===================================================================== -->
+  <section id="fundadores" class="py-20 bg-white">
+    <div class="max-w-7xl mx-auto px-5 sm:px-10">
+      <div class="max-w-2xl mb-12">
+        <p class="font-mono text-xs uppercase tracking-[0.2em] text-arterial font-semibold mb-2">Dirección Académica</p>
+        <h2 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-obsidian">Fundadores e Instructores</h2>
+        <p class="text-gray-600 mt-2 text-sm">
+          Equipo responsable de las sesiones en vivo, guías clínicas y diseño de simuladores de examen.
+        </p>
+      </div>
+
+      <div id="founders-public-grid" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <!-- Se puebla dinámicamente desde Supabase (Lucio, Silguero y hasta 2 instructores activos) -->
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- 5. PLANES DE ACCESO TEMPORAL (MXN)                                    -->
+  <!-- ===================================================================== -->
+  <section id="planes" class="py-24 bg-ivory border-t border-gray-200">
+    <div class="max-w-7xl mx-auto px-5 sm:px-10">
+      <div class="text-center max-w-2xl mx-auto mb-16">
+        <p class="font-mono text-xs uppercase tracking-[0.2em] text-arterial font-semibold mb-2">Membresías de Acceso Temporal</p>
+        <h2 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-obsidian">Elige tu plan de estudio</h2>
+        <p class="text-gray-600 mt-3 text-sm">
+          Todos los planes desbloquean el Aula Virtual completa, Google Classroom, los 70 temas, el Atlas 3D y los simuladores durante el periodo contratado. Precios en <strong>MXN</strong>.
+        </p>
+      </div>
+
+      <div class="grid lg:grid-cols-3 gap-8 items-stretch">
+        <!-- Plan Mensual -->
+        <div class="bg-white rounded-3xl border border-gray-200 p-8 flex flex-col justify-between shadow-sm">
+          <div>
+            <div class="flex items-center justify-between">
+              <span class="font-mono text-xs uppercase tracking-wider font-semibold text-gray-500">Acceso Mensual</span>
+              <span class="font-mono text-xs px-2.5 py-1 rounded-full bg-gray-100 text-gray-700 font-medium">30 días</span>
+            </div>
+            <h3 class="text-2xl font-bold text-obsidian mt-3">Plan Mensual</h3>
+            <p class="text-sm text-gray-500 mt-1">Ideal para reforzar un bloque específico o evaluar la plataforma.</p>
+
+            <div class="mt-6 pb-6 border-b border-gray-100 flex items-baseline gap-1.5">
+              <span class="text-4xl font-extrabold text-obsidian tracking-tight">$350</span>
+              <span class="font-mono text-xs text-gray-500 uppercase">MXN / 30 días</span>
+            </div>
+
+            <ul class="mt-6 space-y-3 text-sm text-gray-700">
+              <li class="flex items-start gap-2.5"><i data-lucide="check" class="w-4 h-4 text-arterial shrink-0 mt-0.5"></i> Acceso por <strong>30 días naturales</strong></li>
+              <li class="flex items-start gap-2.5"><i data-lucide="check" class="w-4 h-4 text-arterial shrink-0 mt-0.5"></i> Clases en vivo por Google Classroom</li>
+              <li class="flex items-start gap-2.5"><i data-lucide="check" class="w-4 h-4 text-arterial shrink-0 mt-0.5"></i> 70 temas interactivos y Atlas 3D</li>
+              <li class="flex items-start gap-2.5"><i data-lucide="check" class="w-4 h-4 text-arterial shrink-0 mt-0.5"></i> Simuladores semanales y anuncios</li>
+            </ul>
+          </div>
+
+          <button type="button" data-open-auth="signup" data-plan="Mensual" class="mt-8 w-full py-3.5 px-5 rounded-xl border border-obsidian text-obsidian hover:bg-obsidian hover:text-white font-semibold text-sm transition-all">
+            Elegir Plan Mensual
+          </button>
+        </div>
+
+        <!-- Plan Parcial -->
+        <div class="bg-white rounded-3xl border-2 border-arterial p-8 flex flex-col justify-between shadow-xl relative">
+          <div class="absolute -top-3.5 right-6 bg-arterial text-white font-mono text-[11px] font-bold uppercase tracking-wider px-3.5 py-1 rounded-full">
+            Más Elegido
+          </div>
+          <div>
+            <div class="flex items-center justify-between">
+              <span class="font-mono text-xs uppercase tracking-wider font-semibold text-arterial">Bloque de Examen</span>
+              <span class="font-mono text-xs px-2.5 py-1 rounded-full bg-red-50 text-arterial font-semibold">50 días</span>
+            </div>
+            <h3 class="text-2xl font-bold text-obsidian mt-3">Plan Parcial</h3>
+            <p class="text-sm text-gray-500 mt-1">Cobertura completa para preparar tu examen parcial de principio a fin.</p>
+
+            <div class="mt-6 pb-6 border-b border-gray-100 flex items-baseline gap-1.5">
+              <span class="text-4xl font-extrabold text-obsidian tracking-tight">$400</span>
+              <span class="font-mono text-xs text-gray-500 uppercase">MXN / 50 días</span>
+            </div>
+
+            <ul class="mt-6 space-y-3 text-sm text-gray-700">
+              <li class="flex items-start gap-2.5"><i data-lucide="check" class="w-4 h-4 text-arterial shrink-0 mt-0.5"></i> Acceso por <strong>50 días</strong> (ciclo parcial completo)</li>
+              <li class="flex items-start gap-2.5"><i data-lucide="check" class="w-4 h-4 text-arterial shrink-0 mt-0.5"></i> Clases en vivo + repasos pre-examen</li>
+              <li class="flex items-start gap-2.5"><i data-lucide="check" class="w-4 h-4 text-arterial shrink-0 mt-0.5"></i> Banco completo de 128+ reactivos</li>
+              <li class="flex items-start gap-2.5"><i data-lucide="check" class="w-4 h-4 text-arterial shrink-0 mt-0.5"></i> Atlas 3D por capas y calculadora de rúbrica</li>
+            </ul>
+          </div>
+
+          <button type="button" data-open-auth="signup" data-plan="Parcial" class="mt-8 w-full py-3.5 px-5 rounded-xl bg-arterial hover:bg-red-800 text-white font-semibold text-sm transition-all shadow-sm">
+            Elegir Plan Parcial
+          </button>
+        </div>
+
+        <!-- Plan Semestral -->
+        <div class="bg-white rounded-3xl border border-gray-200 p-8 flex flex-col justify-between shadow-sm">
+          <div>
+            <div class="flex items-center justify-between">
+              <span class="font-mono text-xs uppercase tracking-wider font-semibold text-venous">Ciclo Completo</span>
+              <span class="font-mono text-xs px-2.5 py-1 rounded-full bg-blue-50 text-venous font-semibold">180 días</span>
+            </div>
+            <h3 class="text-2xl font-bold text-obsidian mt-3">Plan Semestral</h3>
+            <p class="text-sm text-gray-500 mt-1">Acompañamiento continuo durante los 3 parciales y el examen ordinario.</p>
+
+            <div class="mt-6 pb-6 border-b border-gray-100 flex items-baseline gap-1.5">
+              <span class="text-4xl font-extrabold text-obsidian tracking-tight">$1,000</span>
+              <span class="font-mono text-xs text-gray-500 uppercase">MXN / 180 días</span>
+            </div>
+
+            <ul class="mt-6 space-y-3 text-sm text-gray-700">
+              <li class="flex items-start gap-2.5"><i data-lucide="check" class="w-4 h-4 text-venous shrink-0 mt-0.5"></i> Acceso continuo por <strong>180 días</strong></li>
+              <li class="flex items-start gap-2.5"><i data-lucide="check" class="w-4 h-4 text-venous shrink-0 mt-0.5"></i> Todos los parciales + intensivo ordinario</li>
+              <li class="flex items-start gap-2.5"><i data-lucide="check" class="w-4 h-4 text-venous shrink-0 mt-0.5"></i> Acceso prioritario a nuevos módulos 3D</li>
+              <li class="flex items-start gap-2.5"><i data-lucide="check" class="w-4 h-4 text-venous shrink-0 mt-0.5"></i> Ahorro directo frente a renovaciones mensuales</li>
+            </ul>
+          </div>
+
+          <button type="button" data-open-auth="signup" data-plan="Semestral" class="mt-8 w-full py-3.5 px-5 rounded-xl bg-obsidian hover:bg-neutral-800 text-white font-semibold text-sm transition-all">
+            Elegir Plan Semestral
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- 6. FOOTER                                                             -->
+  <!-- ===================================================================== -->
+  <footer class="bg-obsidian text-white py-10 border-t border-white/10">
+    <div class="max-w-7xl mx-auto px-5 sm:px-10 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-gray-400">
+      <div class="flex items-center gap-3">
+        <span class="text-base font-black tracking-tight text-white uppercase">MEDCORE<span class="text-arterial">.</span></span>
+        <span>Academia de Anatomía Humana &amp; Estudio Clínico</span>
+      </div>
+      <p class="font-mono text-[11px]">© 2026 MedCore · Todos los derechos reservados.</p>
+    </div>
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- 7. MODAL DE AUTENTICACIÓN Y REGISTRO CON PLAN / MÉTODO DE PAGO        -->
+  <!-- ===================================================================== -->
+  <div id="auth-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-obsidian/65 backdrop-blur-sm">
+    <div id="auth-modal-card" class="bg-white w-full max-w-md rounded-3xl border border-gray-200 shadow-2xl overflow-hidden">
+      <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between bg-ivory/70">
+        <div>
+          <span class="text-base font-black tracking-tight text-obsidian uppercase">MEDCORE<span class="text-arterial">.</span></span>
+          <p class="text-xs text-gray-500 mt-0.5">Portal de Acceso Académico</p>
+        </div>
+        <button type="button" id="btn-close-auth" class="p-2 rounded-full hover:bg-gray-200/70 text-gray-500">✕</button>
+      </div>
+
+      <div class="grid grid-cols-2 p-1.5 mx-6 mt-5 bg-gray-100 rounded-xl text-xs font-semibold">
+        <button type="button" id="tab-login" class="py-2 rounded-lg bg-white text-obsidian shadow-sm transition-all">Iniciar Sesión</button>
+        <button type="button" id="tab-signup" class="py-2 rounded-lg text-gray-600 hover:text-obsidian transition-all">Registrarme</button>
+      </div>
+
+      <!-- Formulario de Login -->
+      <form id="form-login" class="p-6 space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-gray-700 mb-1">Correo Electrónico</label>
+          <input id="login-email" type="email" required placeholder="tu.correo@ejemplo.com" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm focus:outline-none focus:border-obsidian">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-gray-700 mb-1">Contraseña</label>
+          <input id="login-password" type="password" required placeholder="••••••••" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm focus:outline-none focus:border-obsidian">
+        </div>
+        <p id="auth-feedback-msg" class="hidden text-xs px-3 py-2 rounded-lg border"></p>
+        <button type="submit" id="btn-submit-login" class="w-full py-3 rounded-xl bg-obsidian hover:bg-neutral-800 text-white font-semibold text-sm transition-all">
+          Entrar al Aula Virtual
+        </button>
+      </form>
+
+      <!-- Formulario de Registro + Selección de Plan -->
+      <form id="form-signup" class="hidden p-6 space-y-3.5 max-h-[78vh] overflow-y-auto">
+        <div>
+          <label class="block text-xs font-semibold text-gray-700 mb-1">Nombre Completo</label>
+          <input id="signup-name" type="text" required placeholder="Ej. Camila Hernández" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm focus:outline-none focus:border-obsidian">
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-gray-700 mb-1">Correo Electrónico</label>
+          <input id="signup-email" type="email" required placeholder="estudiante@medicina.mx" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm focus:outline-none focus:border-obsidian">
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-gray-700 mb-1">Plan de Acceso Temporal (MXN)</label>
+          <select id="signup-plan" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm bg-white font-medium focus:outline-none focus:border-obsidian">
+            <option value="Mensual">Plan Mensual — $350 MXN (30 días)</option>
+            <option value="Parcial" selected>Plan Parcial — $400 MXN (50 días)</option>
+            <option value="Semestral">Plan Semestral — $1,000 MXN (180 días)</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-gray-700 mb-1">Método de Pago</label>
+          <select id="signup-payment-method" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm bg-white focus:outline-none focus:border-obsidian">
+            <option value="SPEI">Transferencia SPEI</option>
+            <option value="Efectivo">Pago en Efectivo en Facultad</option>
+            <option value="Tarjeta">Tarjeta de Débito / Crédito</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-gray-700 mb-1">Contraseña</label>
+          <input id="signup-password" type="password" required minlength="6" placeholder="Mínimo 6 caracteres" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm focus:outline-none focus:border-obsidian">
+        </div>
+
+        <p id="signup-feedback-msg" class="hidden text-xs px-3 py-2 rounded-lg border"></p>
+
+        <button type="submit" id="btn-submit-signup" class="w-full py-3 rounded-xl bg-arterial hover:bg-red-800 text-white font-semibold text-sm transition-all shadow-sm">
+          Crear Cuenta y Solicitar Activación
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 8. SCRIPTS MODULARES (AUTH, BILLING, EQUIPO Y VISOR 3D PORTADA)       -->
+  <!-- ===================================================================== -->
+  <script type="module">
+    import { supabase } from '../src/supabase.client.js';
+    import { registerStudentWithPlan, signInAndRoute } from '../src/billing.service.js';
+
+    const authModal = document.getElementById('auth-modal');
+    const formLogin = document.getElementById('form-login');
+    const formSignup = document.getElementById('form-signup');
+    const tabLogin = document.getElementById('tab-login');
+    const tabSignup = document.getElementById('tab-signup');
+
+    function switchTab(mode) {
+      const isLogin = mode === 'login';
+      formLogin.classList.toggle('hidden', !isLogin);
+      formSignup.classList.toggle('hidden', isLogin);
+      tabLogin.className = isLogin
+        ? 'py-2 rounded-lg bg-white text-obsidian shadow-sm transition-all'
+        : 'py-2 rounded-lg text-gray-600 hover:text-obsidian transition-all';
+      tabSignup.className = !isLogin
+        ? 'py-2 rounded-lg bg-white text-obsidian shadow-sm transition-all'
+        : 'py-2 rounded-lg text-gray-600 hover:text-obsidian transition-all';
+    }
+
+    function openAuth(mode = 'login', selectedPlan = null) {
+      authModal.classList.remove('hidden');
+      authModal.classList.add('flex');
+      switchTab(mode);
+      if (selectedPlan) {
+        document.getElementById('signup-plan').value = selectedPlan;
+      }
+    }
+
+    function closeAuth() {
+      authModal.classList.add('hidden');
+      authModal.classList.remove('flex');
+    }
+
+    async function loadPublicTeam() {
+      const grid = document.getElementById('founders-public-grid');
+      const { data: team } = await supabase
+        .from('team_slots')
+        .select('*')
+        .eq('active', true)
+        .order('slot_number', { ascending: true });
+
+      const members = (team && team.length > 0) ? team : [
+        { name: 'Lucio', title: 'Fundador · Instructor Titular', specialty: 'Osteología, Miembro Superior e Inferior', verified: true },
+        { name: 'Silguero', title: 'Fundador · Instructor Titular', specialty: 'Neuroanatomía, Cabeza y Cuello', verified: true }
+      ];
+
+      grid.innerHTML = members.map(m => {
+        const initials = (m.name || 'MC').slice(0, 2).toUpperCase();
+        const avatar = m.pfp_url
+          ? `<img src="${m.pfp_url}" alt="${m.name}" class="w-16 h-16 rounded-2xl object-cover border border-gray-200">`
+          : `<div class="w-16 h-16 rounded-2xl bg-obsidian text-white flex items-center justify-center font-black text-xl">${initials}</div>`;
+
+        return `
+          <article class="bg-ivory/70 border border-gray-200 rounded-3xl p-6 space-y-4">
+            <div class="flex items-center justify-between">
+              ${avatar}
+              <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-blue-50 text-venous font-mono text-[10px] font-bold">
+                <i data-lucide="badge-check" class="w-3.5 h-3.5"></i> VERIFICADO
+              </span>
+            </div>
+            <div>
+              <h3 class="text-lg font-extrabold text-obsidian">${m.name}</h3>
+              <p class="font-mono text-[11px] text-arterial font-semibold mt-0.5">${m.title}</p>
+              <p class="text-xs text-gray-600 mt-2 leading-relaxed">${m.specialty}</p>
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    async function syncNavbarSession() {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) return;
+
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('name, role, pfp_url')
+        .eq('id', session.user.id)
+        .single();
+
+      if (!profile) return;
+
+      document.getElementById('nav-guest-actions').classList.add('hidden');
+      const userActions = document.getElementById('nav-user-actions');
+      userActions.classList.remove('hidden');
+      userActions.classList.add('flex');
+      document.getElementById('nav-user-name').textContent = profile.name.split(' ')[0];
+      if (profile.pfp_url) document.getElementById('nav-user-pfp').src = profile.pfp_url;
+
+      if (profile.role === 'admin') {
+        const adminBtn = document.getElementById('nav-admin-console-btn');
+        adminBtn.classList.remove('hidden');
+        adminBtn.classList.add('inline-flex');
+      }
+    }
+
+    function initHeroSkullPreview() {
+      const container = document.getElementById('hero-skull-container');
+      if (!container || !window.THREE) return;
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(40, container.clientWidth / container.clientHeight, 0.1, 100);
+      camera.position.set(0, 0.2, 5.2);
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer.setSize(container.clientWidth, container.clientHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      container.appendChild(renderer.domElement);
+
+      scene.add(new THREE.AmbientLight(0xffffff, 0.75));
+      const keyLight = new THREE.DirectionalLight(0xffffff, 0.9);
+      keyLight.position.set(4, 6, 5);
+      scene.add(keyLight);
+
+      const craniumGroup = new THREE.Group();
+      const boneMat = new THREE.MeshStandardMaterial({ color: 0xf3efe6, roughness: 0.42, metalness: 0.05 });
+      const wireMat = new THREE.MeshBasicMaterial({ color: 0xb91c1c, wireframe: true, transparent: true, opacity: 0.14 });
+
+      const neurocranium = new THREE.Mesh(new THREE.SphereGeometry(1.18, 32, 24), boneMat);
+      neurocranium.scale.set(0.86, 1.02, 1.16);
+      neurocranium.position.set(0, 0.25, -0.1);
+
+      const maxilla = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.42, 0.75, 20), boneMat);
+      maxilla.position.set(0, -0.55, 0.55);
+
+      const wireframeOverlay = new THREE.Mesh(new THREE.IcosahedronGeometry(1.48, 2), wireMat);
+
+      craniumGroup.add(neurocranium, maxilla, wireframeOverlay);
+      scene.add(craniumGroup);
+
+      let dragging = false;
+      let prevX = 0;
+      container.addEventListener('pointerdown', e => { dragging = true; prevX = e.clientX; });
+      window.addEventListener('pointerup', () => { dragging = false; });
+      window.addEventListener('pointermove', e => {
+        if (!dragging) return;
+        craniumGroup.rotation.y += (e.clientX - prevX) * 0.01;
+        prevX = e.clientX;
+      });
+
+      function animate() {
+        requestAnimationFrame(animate);
+        if (!dragging) craniumGroup.rotation.y += 0.004;
+        renderer.render(scene, camera);
+      }
+      animate();
+    }
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      if (window.lucide) lucide.createIcons();
+
+      // Barra de progreso de lectura
+      window.addEventListener('scroll', () => {
+        const nav = document.getElementById('navbar');
+        nav.classList.toggle('scrolled', window.scrollY > 24);
+        const h = document.documentElement;
+        const pct = (h.scrollTop / (h.scrollHeight - h.clientHeight)) * 100;
+        document.getElementById('scroll-progress').style.width = `${pct || 0}%`;
+      });
+
+      // Eventos del modal Auth
+      document.querySelectorAll('[data-open-auth]').forEach(btn => {
+        btn.addEventListener('click', () => openAuth(btn.dataset.openAuth, btn.dataset.plan || null));
+      });
+      document.getElementById('btn-close-auth').addEventListener('click', closeAuth);
+      tabLogin.addEventListener('click', () => switchTab('login'));
+      tabSignup.addEventListener('click', () => switchTab('signup'));
+
+      // Envío de Login
+      formLogin.addEventListener('submit', async e => {
+        e.preventDefault();
+        const feedback = document.getElementById('auth-feedback-msg');
+        feedback.classList.add('hidden');
+        const res = await signInAndRoute(
+          document.getElementById('login-email').value,
+          document.getElementById('login-password').value
+        );
+        if (!res.ok) {
+          feedback.textContent = res.error;
+          feedback.className = 'text-xs px-3 py-2 rounded-lg border bg-red-50 border-red-200 text-arterial';
+          feedback.classList.remove('hidden');
+        }
+      });
+
+      // Envío de Registro + Plan
+      formSignup.addEventListener('submit', async e => {
+        e.preventDefault();
+        const feedback = document.getElementById('signup-feedback-msg');
+        feedback.classList.add('hidden');
+        const res = await registerStudentWithPlan({
+          name: document.getElementById('signup-name').value,
+          email: document.getElementById('signup-email').value,
+          password: document.getElementById('signup-password').value,
+          plan: document.getElementById('signup-plan').value,
+          paymentMethod: document.getElementById('signup-payment-method').value
+        });
+        if (!res.ok) {
+          feedback.textContent = res.error;
+          feedback.className = 'text-xs px-3 py-2 rounded-lg border bg-red-50 border-red-200 text-arterial';
+          feedback.classList.remove('hidden');
+        } else {
+          feedback.textContent = res.message;
+          feedback.className = 'text-xs px-3 py-2 rounded-lg border bg-emerald-50 border-emerald-200 text-emerald-800';
+          feedback.classList.remove('hidden');
+        }
+      });
+
+      initHeroSkullPreview();
+      await loadPublicTeam();
+      await syncNavbarSession();
+    });
+  </script>
+</body>
+</html>

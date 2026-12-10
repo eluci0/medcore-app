@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MedCore — Consola de Administración</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            ivory: '#F8F7F4',
+            obsidian: '#0F1115',
+            arterial: '#B91C1C',
+            venous: '#1D4ED8',
+            clinical: '#B45309',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #F8F7F4;
+      color: #0F1115;
+      font-family: 'Inter', sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-obsidian selection:text-white">
+
+  <!-- ===================================================================== -->
+  <!-- BARRA SUPERIOR DE CONSOLA EXCLUSIVA                                   -->
+  <!-- ===================================================================== -->
+  <header class="bg-obsidian text-white sticky top-0 z-40 border-b border-white/10">
+    <div class="max-w-7xl mx-auto px-5 sm:px-8 py-4 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3.5">
+        <a href="./index.html" class="text-xl font-black tracking-tight uppercase">
+          MEDCORE<span class="text-arterial">.</span>
+        </a>
+        <span class="font-mono text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-arterial text-white tracking-wider">
+          CONSOLA ADMIN
+        </span>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <a href="./aula.html" class="inline-flex items-center gap-1.5 text-xs font-semibold px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition-colors">
+          <i data-lucide="graduation-cap" class="w-4 h-4"></i>
+          <span>Ir al Aula Virtual</span>
+        </a>
+
+        <div class="hidden sm:flex items-center gap-2.5 pl-3 border-l border-white/15">
+          <img id="admin-header-pfp" src="" alt="Admin" class="w-8 h-8 rounded-full object-cover border border-white/30 bg-neutral-800">
+          <div class="leading-tight">
+            <p id="admin-header-name" class="text-xs font-bold text-white">Cargando...</p>
+            <p class="font-mono text-[10px] text-emerald-400">Acceso Verificado</p>
+          </div>
+        </div>
+
+        <button id="btn-admin-logout" type="button" class="text-xs font-semibold px-3.5 py-2 rounded-xl border border-white/20 hover:bg-arterial hover:border-arterial text-white transition-colors">
+          Cerrar Sesión
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- CONTENIDO PRINCIPAL                                                   -->
+  <!-- ===================================================================== -->
+  <main class="max-w-7xl w-full mx-auto px-5 sm:px-8 py-8 flex-1 space-y-8">
+
+    <!-- Indicadores Clave (KPIs) -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm">
+        <p class="font-mono text-[11px] uppercase tracking-wider text-gray-500">Alumnos Registrados</p>
+        <p id="kpi-total-students" class="text-3xl font-extrabold text-obsidian mt-1">0</p>
+        <p class="text-xs text-gray-400 mt-1">Cuentas estudiantiles totales</p>
+      </div>
+
+      <div class="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm">
+        <p class="font-mono text-[11px] uppercase tracking-wider text-gray-500">Suscripciones Activas</p>
+        <p id="kpi-active-students" class="text-3xl font-extrabold text-emerald-700 mt-1">0</p>
+        <p class="text-xs text-gray-400 mt-1">Con acceso vigente al aula</p>
+      </div>
+
+      <div class="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm">
+        <p class="font-mono text-[11px] uppercase tracking-wider text-gray-500">Pagos por Aprobar</p>
+        <p id="kpi-pending-payments" class="text-3xl font-extrabold text-clinical mt-1">0</p>
+        <p class="text-xs text-gray-400 mt-1">SPEI / Efectivo pendientes</p>
+      </div>
+
+      <div class="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm">
+        <p class="font-mono text-[11px] uppercase tracking-wider text-gray-500">Equipo Académico</p>
+        <p id="kpi-admin-count" class="text-3xl font-extrabold text-arterial mt-1">2 / 4</p>
+        <p class="text-xs text-gray-400 mt-1">Límite máximo de 4 admins</p>
+      </div>
+    </section>
+
+    <!-- Navegación de Secciones Admin -->
+    <nav class="flex flex-wrap items-center gap-2 border-b border-gray-200 pb-4">
+      <button type="button" data-admin-tab="students" class="admin-tab-btn px-4 py-2.5 rounded-xl bg-obsidian text-white text-xs font-semibold transition-all">
+        Alumnos, Pagos y Vigencias
+      </button>
+      <button type="button" data-admin-tab="team" class="admin-tab-btn px-4 py-2.5 rounded-xl bg-white text-gray-700 border border-gray-200 hover:bg-gray-50 text-xs font-semibold transition-all">
+        Fundadores e Instructores (4)
+      </button>
+      <button type="button" data-admin-tab="content" class="admin-tab-btn px-4 py-2.5 rounded-xl bg-white text-gray-700 border border-gray-200 hover:bg-gray-50 text-xs font-semibold transition-all">
+        Google Classroom y Anuncios
+      </button>
+    </nav>
+
+    <!-- =================================================================== -->
+    <!-- SECCIÓN 1: GESTIÓN DE ALUMNOS, PAGOS Y DÍAS DE ACCESO               -->
+    <!-- =================================================================== -->
+    <section id="admin-sec-students" class="space-y-6">
+      <!-- Pagos Pendientes de Aprobación -->
+      <div id="pending-payments-card" class="hidden bg-amber-50/80 border border-amber-200 rounded-3xl p-6 space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <span class="font-mono text-[11px] font-bold uppercase tracking-wider text-clinical">Validación de Comprobantes</span>
+            <h2 class="text-lg font-extrabold text-obsidian">Solicitudes de Pago Pendientes</h2>
+          </div>
+        </div>
+        <div id="pending-payments-list" class="grid md:grid-cols-2 gap-4"></div>
+      </div>
+
+      <!-- Directorio de Alumnos -->
+      <div class="bg-white rounded-3xl border border-gray-200 shadow-sm overflow-hidden">
+        <div class="p-6 border-b border-gray-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-lg font-extrabold text-obsidian">Control de Membresías Temporales</h2>
+            <p class="text-xs text-gray-500 mt-0.5">Asigna días de acceso (+30d Mensual, +50d Parcial, +180d Semestral) o revoca accesos vencidos.</p>
+          </div>
+          <div class="relative w-full sm:w-72">
+            <i data-lucide="search" class="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input id="admin-search-input" type="text" placeholder="Buscar alumno, correo o plan..." class="w-full pl-9 pr-3.5 py-2 rounded-xl border border-gray-300 text-xs focus:outline-none focus:border-obsidian">
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-ivory border-b border-gray-200 font-mono text-[11px] uppercase text-gray-500">
+                <th class="py-3.5 px-5">Usuario</th>
+                <th class="py-3.5 px-4">Rol</th>
+                <th class="py-3.5 px-4">Plan Contratado</th>
+                <th class="py-3.5 px-4">Vencimiento</th>
+                <th class="py-3.5 px-5 text-right">Acciones Rápidas</th>
+              </tr>
+            </thead>
+            <tbody id="admin-users-tbody" class="divide-y divide-gray-100">
+              <!-- Renderizado dinámicamente por admin.service.js -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- SECCIÓN 2: GESTIÓN DE FUNDADORES E INSTRUCTORES (MÁXIMO 4)          -->
+    <!-- =================================================================== -->
+    <section id="admin-sec-team" class="hidden space-y-5">
+      <div class="bg-white p-6 rounded-3xl border border-gray-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <span class="font-mono text-[11px] font-bold uppercase tracking-wider text-arterial">Dirección Académica</span>
+          <h2 class="text-lg font-extrabold text-obsidian mt-0.5">Administradores e Instructores (Cupo: 4 Lugares)</h2>
+          <p class="text-xs text-gray-500 mt-1">Los perfiles activos aparecen automáticamente en la portada pública de MedCore con insignia verificada.</p>
+        </div>
+      </div>
+
+      <div id="admin-slots-grid" class="grid md:grid-cols-2 gap-6">
+        <!-- 4 tarjetas editables (Lucio, Silguero + 2 espacios disponibles) -->
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- SECCIÓN 3: GOOGLE CLASSROOM Y TABLÓN DE ANUNCIOS                    -->
+    <!-- =================================================================== -->
+    <section id="admin-sec-content" class="hidden grid lg:grid-cols-5 gap-6">
+      <!-- Enlace Oficial de Google Classroom -->
+      <div class="lg:col-span-2 bg-white p-6 rounded-3xl border border-gray-200 shadow-sm space-y-4 h-fit">
+        <div>
+          <span class="font-mono text-[11px] font-bold uppercase tracking-wider text-venous">Clases Sincrónicas</span>
+          <h2 class="text-lg font-extrabold text-obsidian mt-0.5">Enlace de Google Classroom</h2>
+          <p class="text-xs text-gray-500 mt-1">Este enlace se muestra dentro del Aula Virtual a todos los alumnos con membresía activa.</p>
+        </div>
+
+        <form id="form-classroom-url" class="space-y-3">
+          <div>
+            <label class="block text-xs font-semibold text-gray-700 mb-1">URL de la Clase</label>
+            <input id="input-classroom-url" type="url" required placeholder="https://classroom.google.com/c/..." class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs font-mono focus:outline-none focus:border-obsidian">
+          </div>
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-obsidian hover:bg-neutral-800 text-white font-semibold text-xs transition-colors">
+            Guardar Enlace de Classroom
+          </button>
+        </form>
+      </div>
+
+      <!-- Publicar y Administrar Anuncios -->
+      <div class="lg:col-span-3 bg-white p-6 rounded-3xl border border-gray-200 shadow-sm space-y-5">
+        <div>
+          <span class="font-mono text-[11px] font-bold uppercase tracking-wider text-arterial">Comunicados Oficiales</span>
+          <h2 class="text-lg font-extrabold text-obsidian mt-0.5">Tablón de Anuncios del Aula</h2>
+        </div>
+
+        <form id="form-new-announcement" class="p-4 rounded-2xl bg-ivory border border-gray-200 space-y-3">
+          <div class="grid sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-gray-700 mb-1">Título del Anuncio</label>
+              <input id="ann-title" type="text" required placeholder="Ej. Repaso General 1er Parcial" class="w-full px-3 py-2 rounded-xl border border-gray-300 bg-white text-xs focus:outline-none focus:border-obsidian">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-gray-700 mb-1">Autor</label>
+              <select id="ann-author" class="w-full px-3 py-2 rounded-xl border border-gray-300 bg-white text-xs font-semibold focus:outline-none focus:border-obsidian">
+                <option value="Lucio">Lucio</option>
+                <option value="Silguero">Silguero</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-700 mb-1">Mensaje para los Estudiantes</label>
+            <textarea id="ann-body" rows="2" required placeholder="Horario, liga de repaso o indicaciones de examen..." class="w-full px-3 py-2 rounded-xl border border-gray-300 bg-white text-xs focus:outline-none focus:border-obsidian"></textarea>
+          </div>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-arterial hover:bg-red-800 text-white font-semibold text-xs transition-colors">
+            Publicar Anuncio
+          </button>
+        </form>
+
+        <div id="admin-announcements-list" class="space-y-3">
+          <!-- Lista de anuncios activos con botón de eliminar -->
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Toast de Notificación -->
+  <div id="admin-toast" class="fixed bottom-5 right-5 z-50 hidden px-4 py-3 rounded-xl bg-obsidian text-white text-xs font-semibold shadow-xl border border-white/10"></div>
+
+  <!-- Punto de entrada modular -->
+  <script type="module">
+    import { enforceAdminAccess, logoutAndRedirect } from '../src/auth.guard.js';
+    import { initAdminConsole } from '../src/admin.service.js';
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      if (window.lucide) lucide.createIcons();
+
+      // 1. Verifica estrictamente que el usuario tenga rol 'admin'
+      const adminProfile = await enforceAdminAccess();
+      if (!adminProfile) return;
+
+      // 2. Muestra datos del administrador en el encabezado
+      document.getElementById('admin-header-name').textContent = adminProfile.name;
+      if (adminProfile.pfp_url) {
+        document.getElementById('admin-header-pfp').src = adminProfile.pfp_url;
+      }
+
+      // 3. Conecta cierre de sesión e inicializa la consola
+      document.getElementById('btn-admin-logout').addEventListener('click', logoutAndRedirect);
+      await initAdminConsole(adminProfile);
+    });
+  </script>
+</body>
+</html>
